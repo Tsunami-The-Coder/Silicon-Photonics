@@ -1,38 +1,242 @@
 'use client';
-import { useState } from 'react';
+
+import { useCallback, useState, type CSSProperties } from 'react';
 import dynamic from 'next/dynamic';
-import { ArrowUpRight, RotateCcw, Layers3, Microscope, Pause, Play, Scan, Tags, Rotate3D, Eye, EyeOff, ChevronRight, Check } from 'lucide-react';
-import { channels,parts,packageParts,circuitParts,sources,type PartId,type ViewMode } from '@/lib/content';
-import { Header, Footer } from './chrome';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Eye, EyeOff, Layers3, Microscope, Pause, Play, Rotate3D, RotateCcw, Scan, Tags } from 'lucide-react';
+import { channels, parts, packageParts, circuitParts, sources, type PartId, type ViewMode } from '@/lib/content';
+import { partPhotos } from '@/lib/part-photos';
 import { useReducedMotion } from '@/lib/use-reduced-motion';
-const Scene=dynamic(()=>import('./scene'),{ssr:false,loading:()=> <div className="scene-loading"><span/>Preparing the 3D view</div>});
-const questions=[
-  {q:'Does the photonic die replace the GPU’s electronic computation?',a:'No. In this architecture the GPU computes electronically. Photonic I/O moves information to and from remote systems.'},
-  {q:'Do the four colors need four separate fibers?',a:'No. WDM combines independently modulated wavelength channels in a shared waveguide or fiber. The colors make those invisible infrared channels distinguishable.'},
-  {q:'Does a germanium detector output finished digital data?',a:'It produces analog photocurrent. A TIA and additional receiver circuits amplify the signal and recover the symbols.'},
+import { Header, Footer } from './chrome';
+import type { GuideFocus } from './scene';
+
+const Scene = dynamic(() => import('./scene'), {
+  ssr: false,
+  loading: () => <div className="scene-loading"><span />Preparing the 3D view</div>,
+});
+
+const guideSteps: { title: string; description: string; part: PartId; focus: GuideFocus }[] = [
+  { title: 'Find the optical engine', description: 'The optical engine sits beside the compute die on a shared package. Rotate the model to see the electrical interposer below them.', part: 'engine', focus: 'assembly' },
+  { title: 'Follow the transmit bus', description: 'The photonic die contains waveguides and electrically driven ring modulators. The rings encode data onto light following the same bus.', part: 'ring', focus: 'pic' },
+  { title: 'Follow one channel to the detector', description: 'Incoming light enters from the right. Each receive ring drops one wavelength to a germanium detector. Follow the gold electrical trace from the detector to its amplifier (TIA).', part: 'receiveFilter', focus: 'receive' },
 ];
-export function Explorer(){
-  const reduced=useReducedMotion();const [mode,setMode]=useState<ViewMode>('package');const [selected,setSelected]=useState<PartId>('gpu');
-  const [explode,setExplode]=useState(.38);const [lift,setLift]=useState(0);const [hidden,setHidden]=useState<PartId[]>([]);
-  const [active,setActive]=useState([true,true,true,true]);const [playing,setPlaying]=useState(true);const [labels,setLabels]=useState(true);
-  const [autoRotate,setAutoRotate]=useState(false);const [top,setTop]=useState(false);const [reset,setReset]=useState(0);const [answer,setAnswer]=useState<number|null>(null);
-  const current=parts[selected];const ids=mode==='package'?packageParts:circuitParts;const count=active.filter(Boolean).length;
-  function select(id:PartId){setSelected(id);setLift(0);setHidden(previous=>previous.filter(x=>x!==id&&!(id==='eic'&&x==='engine')));}
-  function changeMode(next:ViewMode){setMode(next);select(next==='package'?'engine':'soi');setTop(false);}
-  function resetAll(){setExplode(.38);setLift(0);setHidden([]);setActive([true,true,true,true]);setPlaying(true);setAutoRotate(false);setTop(false);setReset(v=>v+1);}
-  return <><Header explorer/><main className="explorer-main">
-    <section className="explorer-intro"><div><span className="eyebrow">THE INTERACTIVE LAB</span><h1>Get closer to <em>the connection.</em></h1><p>Take control of the assembly. Select any component to learn how it works.</p></div><div className="concept-tag"><i/> CONCEPT MODEL <span>NOT TO SCALE</span></div></section>
-    <div className="explorer-layout">
-      <aside className="parts-panel"><div className="panel-title"><h2>{mode==='package'?'Assembly':'Photonic circuit'}</h2><span>{String(ids.length).padStart(2,'0')} PARTS</span></div><p className="small muted">Select to inspect. Use the eye to hide.</p><nav aria-label="Components" className="part-list">{ids.map((id,i)=><div key={id} className={`part-row ${selected===id?'active':''} ${hidden.includes(id)?'is-hidden':''}`}><button className="part-select" onClick={()=>select(id)} aria-pressed={selected===id}><span>{String(i+1).padStart(2,'0')}</span>{parts[id].short}</button><button className="visibility-button" onClick={()=>setHidden(hidden.includes(id)?hidden.filter(x=>x!==id):[...hidden,id])} aria-label={`${hidden.includes(id)?'Show':'Hide'} ${parts[id].short}`} aria-pressed={!hidden.includes(id)}>{hidden.includes(id)?<EyeOff size={13}/>:<Eye size={13}/>}</button></div>)}</nav><div className="parts-note"><span className="eyebrow">READ THE MODEL</span><p>{mode==='package'?'The package substrate supports several separate dies. The interposer shown here carries electrical signals.':'The PIC’s own silicon layers are distinct from the package. All microscopic features are enlarged.'}</p></div></aside>
-      <section className="explorer-viewport" aria-label="Interactive 3D model"><div className="viewport-header"><div className="view-switch" aria-label="Model scale"><button onClick={()=>changeMode('package')} className={mode==='package'?'active':''} aria-pressed={mode==='package'}><Layers3 size={14}/>Package</button><button onClick={()=>changeMode('circuit')} className={mode==='circuit'?'active':''} aria-pressed={mode==='circuit'}><Microscope size={14}/>Inside the PIC</button></div><span>{mode==='package'?'PACKAGE SCALE':'MAGNIFIED SCHEMATIC'}</span></div>
-        <Scene mode={mode} selected={selected} onSelect={select} explode={explode} lift={lift} hidden={hidden} activeChannels={active} labels={labels} playing={playing&&!reduced} autoRotate={autoRotate} resetToken={reset} top={top} reducedMotion={reduced}/>
-        <div className="viewport-tag"><i/>{mode==='package'?'CO-PACKAGED OPTICAL I/O':'DEVICE SILICON / BOX / SILICON HANDLE'}</div><div className="view-tools"><button title="Reset camera and controls" aria-label="Reset camera and controls" onClick={resetAll}><RotateCcw size={15}/></button><button className={top?'active':''} aria-label="Top view" aria-pressed={top} onClick={()=>{setTop(!top);setReset(v=>v+1);}}><Scan size={15}/></button><button className={labels?'active':''} aria-label="Toggle labels" aria-pressed={labels} onClick={()=>setLabels(!labels)}><Tags size={15}/></button><button className={autoRotate?'active':''} aria-label="Auto rotate" aria-pressed={autoRotate} onClick={()=>setAutoRotate(!autoRotate)} disabled={reduced}><Rotate3D size={15}/></button></div>
-        <div className="viewport-footer"><span>DRAG TO ORBIT <i>·</i> SCROLL TO ZOOM <i>·</i> RIGHT DRAG TO PAN</span><span>THREE.JS / WEBGL</span></div>
-      </section>
-      <aside className="inspector" aria-label="Selected component"><span className="eyebrow">COMPONENT INSPECTOR</span><div className="inspector-symbol">{mode==='package'?<Layers3 size={25} strokeWidth={1.2}/>:<Microscope size={25} strokeWidth={1.2}/>}</div><span className="component-kind">{current.kind}</span><h2>{current.name}</h2><p className="component-intro">{current.intro}</p><details open><summary>How it works</summary><p>{current.mechanism}</p></details><details><summary>The engineering trade-off</summary><p>{current.tradeoff}</p></details><div className="part-lift"><label htmlFor="lift">Lift selected {mode==='package'?'layer':'SOI stack'}<output>{lift.toFixed(1)}</output></label><input id="lift" type="range" min="0" max="3" step=".1" value={lift} disabled={mode==='circuit'&&selected!=='soi'||mode==='package'&&['fibers','laser'].includes(selected)} onChange={e=>setLift(Number(e.target.value))}/></div><div className="inspector-source"><span>FIELD GUIDE · PP. {current.pages}</span><a href={sources.find(s=>s.id===current.source)?.url??'#'} target="_blank" rel="noreferrer">Primary reference <ArrowUpRight size={12}/></a></div><button className="outline-button inspect-switch" onClick={()=>changeMode(mode==='package'?'circuit':'package')}>{mode==='package'?'Go inside the photonic die':'Return to the package'}<ArrowUpRight size={14}/></button></aside>
-    </div>
-    <section className="control-bar" aria-label="Assembly and optical signal controls"><div className="separation-control"><label htmlFor="explode">Separate the layers<output>{Math.round(explode*100)}%</output></label><input type="range" id="explode" min="0" max="100" value={Math.round(explode*100)} onChange={e=>setExplode(Number(e.target.value)/100)}/><div className="range-endpoints"><span>ASSEMBLED</span><span>EXPLODED</span></div></div><div className="wavelength-control"><div className="control-heading">Wavelength channels <span>{count} ACTIVE</span></div><div className="channel-buttons">{channels.map((ch,i)=><button key={ch.name} aria-label={`${ch.name} ${ch.wavelength} nanometers`} aria-pressed={active[i]} className={active[i]?'':'off'} style={{'--channel':ch.color} as React.CSSProperties} onClick={()=>setActive(active.map((v,j)=>i===j?!v:v))}><i/>{ch.name}<span>{ch.wavelength} nm</span></button>)}</div></div><div className="play-control"><button className="outline-button" onClick={()=>setPlaying(!playing)} aria-pressed={playing&&!reduced} disabled={reduced}>{playing&&!reduced?<Pause size={14}/>:<Play size={14}/>} {reduced?'Reduced motion':playing?'Pause light':'Animate light'}</button><span>Signal markers slowed for learning</span></div></section>
-    <section className="signal-summary"><div><span className="eyebrow">ILLUSTRATIVE CAPACITY</span><strong>{count} <span>× 25 Gb/s =</span> {count*25} <span>Gb/s gross</span></strong><p>Sample arithmetic. Actual payload is lower after overheads.</p></div><div className="signal-chain"><span>DRIVER</span><ChevronRight/><span>MODULATOR</span><ChevronRight/><span>WDM LINK</span><ChevronRight/><span>Ge DETECTOR</span><ChevronRight/><span>TIA + RX</span></div></section>
-    <section className="knowledge-check"><div><span className="eyebrow">CHECK YOUR MENTAL MODEL</span><h2>A good diagram<br/>should leave you curious.</h2></div><div className="question-list">{questions.map((q,i)=><div className="question" key={q.q}><button aria-expanded={answer===i} onClick={()=>setAnswer(answer===i?null:i)}><span>{String(i+1).padStart(2,'0')}</span>{q.q}<span>{answer===i?<Check size={16}/>:<ArrowUpRight size={16}/>}</span></button>{answer===i&&<p>{q.a}</p>}</div>)}</div></section>
-  </main><Footer/></>;
+
+const questions = [
+  { q: 'Does the photonic die replace the GPU’s electronic computation?', a: 'The GPU computes electronically. Photonic I/O moves information to and from remote systems.' },
+  { q: 'Do the four colors need four separate fibers?', a: 'They share one waveguide or fiber through wavelength division multiplexing, or WDM. The colors make invisible infrared channels easier to distinguish.' },
+  { q: 'Does a germanium detector output finished digital data?', a: 'It produces analog photocurrent. A TIA and additional receiver circuits amplify the signal and recover the symbols.' },
+];
+
+export function Explorer() {
+  const reduced = useReducedMotion();
+  const [mode, setMode] = useState<ViewMode>('package');
+  const [selected, setSelected] = useState<PartId>('gpu');
+  const [explode, setExplode] = useState(.38);
+  const [lift, setLift] = useState(0);
+  const [hidden, setHidden] = useState<PartId[]>([]);
+  const [active, setActive] = useState(channels.map(() => true));
+  const [playing, setPlaying] = useState(true);
+  const [labels, setLabels] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [top, setTop] = useState(false);
+  const [reset, setReset] = useState(0);
+  const [guide, setGuide] = useState<number | null>(null);
+  const [focus, setFocus] = useState<GuideFocus>();
+  const current = parts[selected];
+  const ids = mode === 'package' ? packageParts : circuitParts;
+  const step = guide === null ? undefined : guideSteps[guide];
+  const count = active.filter(Boolean).length;
+  const partHidden = hidden.includes(selected) || (selected === 'eic' && hidden.includes('engine'));
+  const canLift = mode === 'circuit' ? selected === 'soi' : selected !== 'fibers' && selected !== 'laser';
+  const reference = sources.find((source) => source.id === current.source)?.url;
+
+  const select = useCallback((id: PartId) => {
+    setSelected(id);
+    setLift(0);
+  }, []);
+
+  function changeMode(next: ViewMode) {
+    if (next === mode) return;
+    setMode(next);
+    select(next === 'package' ? 'engine' : 'soi');
+    setGuide(null);
+    setFocus(undefined);
+    setTop(false);
+  }
+
+  function showGuide(index: number) {
+    const next = guideSteps[index];
+    setGuide(index);
+    setMode(parts[next.part].view);
+    setFocus(next.focus);
+    setTop(false);
+    setAutoRotate(false);
+    select(next.part);
+    setHidden((previous) => previous.filter((part) => part !== next.part));
+  }
+
+  function resetAll() {
+    setExplode(.38);
+    setLift(0);
+    setHidden([]);
+    setActive(channels.map(() => true));
+    setPlaying(true);
+    setLabels(true);
+    setAutoRotate(false);
+    setTop(false);
+    setFocus(undefined);
+    setGuide(null);
+    setReset((value) => value + 1);
+  }
+
+  return (
+    <>
+      <Header explorer />
+      <main className="lab">
+        <header className="lab-intro">
+          <div>
+            <h1>Explore the chip.</h1>
+            <p>Rotate the model or select a component to see how it works.</p>
+          </div>
+          <button className="outline-button lab-guide-toggle" type="button" aria-expanded={guide !== null}
+            onClick={() => guide === null ? showGuide(0) : setGuide(null)}>
+            {guide === null ? 'Start guide' : 'Exit guide'}
+            {guide === null && <ArrowRight size={15} aria-hidden="true" />}
+          </button>
+        </header>
+
+        {guide !== null && step && (
+          <section className="lab-guide" aria-label="Explorer guide">
+            <div aria-live="polite">
+              <span className="lab-kicker">Step {guide + 1} of {guideSteps.length}</span>
+              <h2>{step.title}</h2>
+              <p>{step.description}</p>
+            </div>
+            <div className="lab-guide-actions">
+              <button className="outline-button" disabled={guide === 0} onClick={() => showGuide(guide - 1)}>
+                <ArrowLeft size={14} aria-hidden="true" /> Back
+              </button>
+              <button className="primary-button" onClick={() => guide + 1 === guideSteps.length ? setGuide(null) : showGuide(guide + 1)}>
+                {guide + 1 === guideSteps.length ? 'Finish guide' : 'Next step'} <ArrowRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          </section>
+        )}
+
+        <div className="lab-workspace">
+          <section className="lab-model" aria-label="Interactive 3D model">
+            <div className="lab-toolbar">
+              <div className="lab-mode" role="group" aria-label="Model scale">
+                <button aria-pressed={mode === 'package'} onClick={() => changeMode('package')}><Layers3 size={15} aria-hidden="true" /> Package</button>
+                <button aria-pressed={mode === 'circuit'} onClick={() => changeMode('circuit')}><Microscope size={15} aria-hidden="true" /> Inside the PIC</button>
+              </div>
+              <div className="lab-tools" role="group" aria-label="Camera and labels">
+                <button title="Reset camera and controls" aria-label="Reset camera and controls" onClick={resetAll}><RotateCcw size={16} /></button>
+                <button title="Top view" aria-label="Top view" aria-pressed={top} onClick={() => { setTop(!top); setFocus(undefined); }}><Scan size={16} /></button>
+                <button title="Toggle labels" aria-label="Toggle labels" aria-pressed={labels} onClick={() => setLabels(!labels)}><Tags size={16} /></button>
+                <button title="Auto rotate" aria-label="Auto rotate" aria-pressed={autoRotate && !reduced} disabled={reduced}
+                  onClick={() => setAutoRotate(!autoRotate)}><Rotate3D size={16} /></button>
+              </div>
+            </div>
+
+            <div className="lab-canvas">
+              <Scene mode={mode} selected={selected} onSelect={select} explode={explode} lift={lift}
+                hidden={hidden} activeChannels={active} labels={labels} playing={playing && !reduced}
+                autoRotate={autoRotate} resetToken={reset} top={top} focus={focus} reducedMotion={reduced}
+                photo={partPhotos[selected]} />
+            </div>
+
+            <div className="lab-model-caption">
+              <span>{mode === 'package' ? 'Conceptual assembly · Not to scale' : 'Magnified circuit · Device dimensions exaggerated'}</span>
+              <span>Drag to orbit · Scroll or pinch to zoom</span>
+            </div>
+          </section>
+
+          <aside className="lab-sidebar" aria-label="Component explorer">
+            <nav className="lab-parts" aria-label="Components">
+              <h2>{mode === 'package' ? 'Package components' : 'Photonic circuit components'}</h2>
+              <div className="lab-part-options">
+                {ids.map((id) => (
+                  <button key={id} type="button" aria-pressed={selected === id} onClick={() => select(id)}>
+                    {parts[id].short}{hidden.includes(id) && <EyeOff size={13} aria-label="Hidden from model" />}
+                  </button>
+                ))}
+              </div>
+            </nav>
+
+            <section className="lab-inspector" aria-label="Selected component">
+              <div aria-live="polite" aria-atomic="true">
+                <p className="lab-kicker">{current.kind}</p>
+                <h2>{current.name}</h2>
+                <p>{current.intro}</p>
+              </div>
+              <details open><summary>How it works</summary><p>{current.mechanism}</p></details>
+              <details><summary>Engineering trade-off</summary><p>{current.tradeoff}</p></details>
+              <div className="lab-part-actions">
+                <button className="outline-button" type="button" onClick={() => setHidden((previous) => partHidden
+                  ? previous.filter((id) => id !== selected && !(selected === 'eic' && id === 'engine'))
+                  : [...previous, selected])}>
+                  {partHidden ? <Eye size={15} /> : <EyeOff size={15} />}
+                  {partHidden ? 'Show component' : 'Hide component'}
+                </button>
+                {canLift && (
+                  <div>
+                    <label htmlFor="lift">Lift selected {mode === 'package' ? 'layer' : 'SOI stack'} <output htmlFor="lift">{lift.toFixed(1)}</output></label>
+                    <input id="lift" type="range" min="0" max="3" step=".1" value={lift} disabled={partHidden}
+                      onChange={(event) => setLift(Number(event.target.value))} />
+                  </div>
+                )}
+              </div>
+              <div className="lab-references">
+                <span>Field guide pp. {current.pages}</span>
+                {reference && <a href={reference} target="_blank" rel="noreferrer">Primary reference <ArrowUpRight size={13} aria-hidden="true" /></a>}
+              </div>
+              <button className="outline-button lab-scale-link" onClick={() => changeMode(mode === 'package' ? 'circuit' : 'package')}>
+                {mode === 'package' ? 'Go inside the photonic die' : 'Return to the package'} <ArrowUpRight size={14} aria-hidden="true" />
+              </button>
+            </section>
+          </aside>
+        </div>
+
+        <section className="lab-controls" aria-label="Assembly and optical signal controls">
+          <div className="lab-separation">
+            <label htmlFor="explode">Separate the layers <output htmlFor="explode">{Math.round(explode * 100)}%</output></label>
+            <input type="range" id="explode" min="0" max="100" value={Math.round(explode * 100)}
+              onChange={(event) => setExplode(Number(event.target.value) / 100)} />
+          </div>
+          <div>
+            <div className="lab-control-heading">Wavelength channels <span>{count} active</span></div>
+            <div className="lab-channels">
+              {channels.map((channel, index) => (
+                <button key={channel.name} aria-label={`${channel.name} ${channel.wavelength} nanometers`} aria-pressed={active[index]}
+                  style={{ '--channel': channel.color } as CSSProperties}
+                  onClick={() => setActive((previous) => previous.map((value, i) => i === index ? !value : value))}>
+                  <i aria-hidden="true" />{channel.name} <span>{channel.wavelength} nm</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <button className="outline-button lab-play" onClick={() => setPlaying(!playing)} disabled={reduced}>
+            {playing && !reduced ? <Pause size={15} /> : <Play size={15} />}
+            {reduced ? 'Reduced motion' : playing ? 'Pause light' : 'Animate light'}
+          </button>
+        </section>
+
+        <section className="lab-learning" aria-label="Understanding the optical link">
+          <div>
+            <h2>Follow the signal</h2>
+            <dl className="lab-signal">
+              <div><dt>Transmit</dt><dd>Driver → Ring modulator → Shared optical link</dd></div>
+              <div><dt>Receive</dt><dd>Ring filter → Ge detector → Electrical amplifier (TIA)</dd></div>
+            </dl>
+            <p className="lab-capacity"><strong>{count} × 25 Gb/s = {count * 25} Gb/s gross</strong> in this example.</p>
+          </div>
+          <div className="lab-questions">
+            <h2>Check your understanding</h2>
+            {questions.map(({ q, a }) => <details key={q}><summary>{q}</summary><p>{a}</p></details>)}
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  );
 }
