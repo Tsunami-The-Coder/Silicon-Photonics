@@ -56,6 +56,7 @@ export function Story() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const triggerRef = useRef<ScrollTrigger | null>(null);
   const [active, setActive] = useState(0);
+  const [overlay, setOverlay] = useState(true);
 
   useEffect(() => {
     const area = areaRef.current;
@@ -68,6 +69,7 @@ export function Story() {
     let chapter = -1;
     let requestedTime = 0;
     let state: 'waiting' | 'video' | 'stills' = 'waiting';
+    let headerOverlay: boolean | undefined;
 
     function showChapter(time: number) {
       const index = chapterAt(time);
@@ -76,7 +78,9 @@ export function Story() {
       setActive(index);
     }
 
-    const source = window.matchMedia('(max-width: 47.999rem)').matches ? '720' : '1080';
+    const frameWidth = canvas.getBoundingClientRect().width;
+    if (frameWidth === 0) return;
+    const source = frameWidth * window.devicePixelRatio > 1280 ? '1080' : '720';
     const media = connectJourneyMedia(video, canvas, `/journey/seedance-${source}.mp4`, (time) => {
       state = 'video';
       canvas.dataset.ready = 'true';
@@ -89,6 +93,11 @@ export function Story() {
 
     const sync = (trigger: ScrollTrigger) => {
       requestedTime = trigger.progress * CLIP_END;
+      const showOverlay = trigger.progress < 1;
+      if (showOverlay !== headerOverlay) {
+        headerOverlay = showOverlay;
+        setOverlay(showOverlay);
+      }
       progress.style.transform = `scaleX(${trigger.progress})`;
       if (state !== 'video') showChapter(requestedTime);
       if (state !== 'stills') media.seek(requestedTime);
@@ -123,7 +132,7 @@ export function Story() {
 
   return (
     <>
-      <Header />
+      <Header cinematic={!stillView && overlay} />
       <main className="journey">
         <noscript><style>{'.journey-scroll{display:none!important}.journey-stills{display:block!important}'}</style></noscript>
         <div className="journey-scroll" ref={areaRef}>
@@ -132,7 +141,7 @@ export function Story() {
               <div className="journey-media">
                 {/* The opening still stays under later images and the canvas during loading. */}
                 {/* eslint-disable @next/next/no-img-element -- pre-encoded stills share the canvas framing */}
-                <img className="journey-frame" src={still(0)} alt="" fetchPriority="high" width={1280} height={720} />
+                <img className="journey-frame" src="/journey/opening.webp" alt="" fetchPriority="high" width={1920} height={1080} />
                 {active > 0 && <img className="journey-frame" src={still(active)} alt="" width={1280} height={720} />}
                 {/* eslint-enable @next/next/no-img-element */}
                 <video className="journey-decoder" ref={videoRef} muted playsInline preload="auto" tabIndex={-1} aria-hidden="true" />

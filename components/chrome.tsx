@@ -18,9 +18,9 @@ export function SourcesButton({compact=false}:{compact?:boolean}) {
     </dialog>
   </>;
 }
-export function Header({explorer=false}:{explorer?:boolean}) {
+export function Header({ explorer = false, cinematic = false }: { explorer?: boolean; cinematic?: boolean }) {
   return (
-    <header className="site-header">
+    <header className={cinematic ? "site-header journey-header" : "site-header"}>
       <Link href="/" className="wordmark" aria-label="3D Visual home">
         <span className="logo-mark"><Cpu size={20} strokeWidth={1.5} aria-hidden="true" /></span>
         <b>3D Visual</b><i>Silicon photonics</i>

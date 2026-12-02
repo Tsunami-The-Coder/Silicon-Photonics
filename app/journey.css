@@ -378,3 +378,52 @@
   .journey-scroll { display: none; }
   .journey-stills { display: block; }
 }
+
+/* Keep the chrome readable against the brightest frames, without blurring the film. */
+.site-header.journey-header,
+.journey-controls {
+  background: rgb(8 9 11 / 80%);
+  border-color: rgb(244 245 247 / 16%);
+}
+
+.journey-chapters button > span {
+  background: #a3a4af;
+}
+
+@media (min-width: 48rem) {
+  .journey-stage {
+    --film-width: min(100vw, 1920px, calc(100svh * 16 / 9));
+    overflow: visible;
+  }
+
+  .journey-media {
+    inset: auto;
+    top: calc((100svh - var(--film-width) * 9 / 16) / 2 - var(--header-height));
+    left: 50%;
+    width: var(--film-width);
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    transform: translateX(-50%);
+  }
+
+  .journey-frame { object-fit: contain; }
+
+  .journey-media::after {
+    content: '';
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 11%;
+    height: 4%;
+    background: #08090b;
+    pointer-events: none;
+  }
+
+  .journey-scroll-prompt {
+    z-index: 1;
+    top: max(0px, calc(var(--header-height) - (100svh - var(--film-width) * 9 / 16) / 2));
+  }
+}
+
+@media (prefers-reduced-motion: reduce), (max-height: 34rem) {
+  .site-header.journey-header { background: var(--bg); }
+}
