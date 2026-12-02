@@ -33,10 +33,46 @@ export const parts: Record<PartId,Part> = {
 export const packageParts: PartId[]=['gpu','engine','eic','bumps','interposer','substrate','laser','fibers'];
 export const circuitParts: PartId[]=['soi','waveguide','ring','wdm','detector'];
 export const chapters = [
-  {label:'The big picture',title:['From electrons','to photons.'],body:'Computation runs on electronics. Silicon photonics adds a new way to move information between systems—with light.',note:'A GENERIC CO-PACKAGED OPTICS ASSEMBLY',part:'gpu' as PartId},
-  {label:'The package',title:['One package.','Many layers.'],body:'A compute die and optical engines share a package. Short electrical connections link them through an interposer. Scroll to pull the assembly apart.',note:'PACKAGE VIEW · EXPLODED SPACING',part:'interposer' as PartId},
-  {label:'The optical engine',title:['Beside the GPU,','an optical interface.'],body:'The photonic circuit is a specialized die beside the processor. Supporting electronics drive its modulators and recover incoming data.',note:'PIC + ELECTRONICS · SAME PACKAGE',part:'engine' as PartId},
-  {label:'Inside the silicon',title:['A different stack.','A smaller world.'],body:'Inside the PIC, patterned silicon rests on buried oxide and a silicon handle. We change scale here to make the microscopic features visible.',note:'MAGNIFIED SCHEMATIC · SCALE CHANGES HERE',part:'soi' as PartId},
-  {label:'The optical path',title:['Four wavelengths.','One connection.'],body:'A laser supplies steady carriers. Electrically driven microrings encode independent data channels that share a waveguide and output fiber.',note:'WDM · INFRARED SHOWN IN FALSE COLOR',part:'wdm' as PartId},
-  {label:'Back to electronics',title:['Light arrives.','Data returns.'],body:'At a remote receiver, filters separate the wavelengths. Germanium detectors generate current; TIAs and receiver electronics recover the symbols.',note:'DETECTION → AMPLIFICATION → RECOVERY',part:'detector' as PartId},
+  {
+    time: 0,
+    label: 'Co-packaged optics',
+    title: ['From electrons', 'to photons.'],
+    body: 'Processors work with electrical signals. Co-packaged optics brings light close to the chip so it can carry data between systems.',
+    optical: false,
+  },
+  {
+    time: 4.5,
+    label: 'The package',
+    title: ['One package.', 'Many layers.'],
+    body: 'The package substrate supports the assembly. An interposer routes short electrical connections between the compute die and its neighboring optical engines.',
+    optical: false,
+  },
+  {
+    time: 8.5,
+    label: 'The optical engine',
+    title: ['Meet the', 'optical engine.'],
+    body: 'Driver electronics pass signals from the processor to a separate photonic integrated circuit, or PIC. Its optical devices put that data onto light.',
+    optical: false,
+  },
+  {
+    time: 13,
+    label: 'Inside the PIC',
+    title: ['Inside the PIC.'],
+    body: 'Thin, patterned silicon forms waveguides above an insulating oxide layer. Those guides carry light through the photonic circuit.',
+    optical: true,
+  },
+  {
+    time: 16,
+    label: 'Wavelength division multiplexing',
+    title: ['Four wavelengths.', 'One path.'],
+    body: 'Electrically driven microrings encode data onto separate wavelengths. The channels can then share one waveguide and one fiber.',
+    optical: true,
+  },
+  {
+    time: 18.25,
+    label: 'The receiver',
+    title: ['Back to', 'electronics.'],
+    body: 'At the receiver, germanium photodetectors turn incoming light into electrical current. Receiver electronics amplify the signal and recover the data.',
+    optical: true,
+  },
 ];

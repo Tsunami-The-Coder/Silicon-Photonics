@@ -4,7 +4,7 @@ import dynamic from 'next/dynamic';
 import { ArrowUpRight, RotateCcw, Layers3, Microscope, Pause, Play, Scan, Tags, Rotate3D, Eye, EyeOff, ChevronRight, Check } from 'lucide-react';
 import { channels,parts,packageParts,circuitParts,sources,type PartId,type ViewMode } from '@/lib/content';
 import { Header, Footer } from './chrome';
-import { useReducedMotion } from './story';
+import { useReducedMotion } from '@/lib/use-reduced-motion';
 const Scene=dynamic(()=>import('./scene'),{ssr:false,loading:()=> <div className="scene-loading"><span/>Preparing the 3D view</div>});
 const questions=[
   {q:'Does the photonic die replace the GPU’s electronic computation?',a:'No. In this architecture the GPU computes electronically. Photonic I/O moves information to and from remote systems.'},

@@ -14,6 +14,8 @@ This repository contains original educational application code and procedural ge
 
 Installed dependency license texts are collected in `public/third-party-licenses.txt`. React Three Fiber's upstream MIT notice is retained separately in `public/fiber-license.txt`. Packages and their transitive dependencies retain their own copyright and license terms.
 
+Geist and Geist Mono are bundled from Vercel's Geist 1.9.2 release. Their SIL Open Font License is included in `app/fonts/OFL.txt`.
+
 GSAP copyright 2008–2026 GreenSock. All rights reserved. Subject to the terms at https://gsap.com/standard-license. GSAP is not MIT-licensed. Its original source license headers are retained by the installed package.
 
 Reference projects inspected on 26 October 2026:

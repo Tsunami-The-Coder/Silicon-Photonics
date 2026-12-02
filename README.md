@@ -27,10 +27,10 @@ pnpm start
 
 ## Experience
 
-- `/`: six scroll-controlled story chapters, chapter navigation, explicit change of scale, and a direct link to free exploration.
+- `/`: six chapters timed to the scroll-controlled Seedance clip, with chapter navigation and a direct link to free exploration.
 - `/explore`: package and circuit views, orbit/pan/zoom, selection, hide/show components, exploded layers, independent layer lift, wavelength controls, animation pause, labels, top view and reset.
 - Source notes, scientific limitations, primary reference links and three learning questions are included in the UI.
-- Reduced-motion preferences pause moving signal markers and use stepped story positions. Text descriptions remain usable if WebGL is unavailable.
+- Reduced-motion preferences show the story as an illustrated article and pause moving signal markers. If video fails, chapter stills keep the scroll story usable.
 
 Package components include a substrate, electrical interposer, representative microbumps, compute die, two optical engines with supporting electronics, external multi-wavelength laser, fibers and remote link endpoints. The magnified PIC includes a schematic SOI stack, waveguides, microring modulators, WDM channels, receiver filters, Ge detectors and TIAs.
 
@@ -53,6 +53,7 @@ components/scene.tsx     Procedural models, fibers, signal markers and cameras
 components/chrome.tsx    Navigation, sources and footer
 lib/content.ts       Reviewed component explanations, channels and references
 docs/                Build plan, science notes and verification record
+public/journey/      Silent desktop and mobile video encodes and chapter stills
 public/              Third-party license notices
 ```
 
